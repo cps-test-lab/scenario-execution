@@ -19,7 +19,6 @@
     "lichtblick:prepublish": "lichtblick-extension build --mode production",
     "local-install": "lichtblick-extension install",
     "package": "lichtblick-extension package",
-    "pretest": "lichtblick-extension pretest",
     "test": "jest",
     "typecheck": "tsc --noEmit"
   },
