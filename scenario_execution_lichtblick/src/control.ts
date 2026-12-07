@@ -54,25 +54,41 @@ export const EXECUTION_STATUS_LABELS: Record<ExecutionStatus, string> = {
 
 export type Scenario = { name: string; scenario_file: string };
 
-/** Scenarios from a scenario_execution_interfaces/msg/ScenarioList, sorted by name. */
-export function parseScenarioList(message: unknown): Scenario[] {
+export type ScenarioListContent = {
+  /** Scenarios sorted by name. */
+  scenarios: Scenario[];
+  /** Number of entries left out because they name no scenario file. */
+  invalid: number;
+};
+
+export function parseScenarioList(message: unknown): ScenarioListContent {
   const raw = (message as { scenarios?: ArrayLike<Partial<Scenario>> } | undefined)?.scenarios;
-  if (raw == undefined) {
-    return [];
-  }
-  return Array.from(raw)
+  const entries = raw == undefined ? [] : Array.from(raw);
+  const scenarios = entries
     .filter((entry) => typeof entry.scenario_file === "string" && entry.scenario_file !== "")
     .map((entry) => ({ name: entry.name ?? "", scenario_file: entry.scenario_file ?? "" }))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  return { scenarios, invalid: entries.length - scenarios.length };
 }
 
-export function parseExecutionStatus(message: unknown): ExecutionStatus | undefined {
-  const value = (message as { status?: number } | undefined)?.status;
-  return value != undefined && value in EXECUTION_STATUS_LABELS ? (value as ExecutionStatus) : undefined;
+/** The raw status value; values outside ExecutionStatus are kept so that they can be shown. */
+export function parseExecutionStatus(message: unknown): number | undefined {
+  return (message as { status?: number } | undefined)?.status;
+}
+
+export function isExecutionStatus(value: number | undefined): value is ExecutionStatus {
+  return value != undefined && value in EXECUTION_STATUS_LABELS;
+}
+
+export function executionStatusLabel(value: number | undefined): string {
+  if (value == undefined) {
+    return "no status";
+  }
+  return isExecutionStatus(value) ? EXECUTION_STATUS_LABELS[value] : `unknown status ${value}`;
 }
 
 /** While a scenario is starting, running or shutting down, the panel offers stop instead of start. */
-export function isBusy(status: ExecutionStatus | undefined): boolean {
+export function isBusy(status: number | undefined): boolean {
   return (
     status === ExecutionStatus.STARTING ||
     status === ExecutionStatus.RUNNING ||
@@ -86,9 +102,16 @@ export function executeRequest(scenario: Scenario): { scenario: Scenario } {
 }
 
 /**
- * The control node answers result=false when the scenario file does not exist on its machine. Any
- * other answer counts as accepted; the status topic reports what happens next.
+ * Error text for an ExecuteScenario response, or undefined if the request was accepted. The control
+ * node answers result=false when the scenario file does not exist on its machine.
  */
-export function executeAccepted(response: unknown): boolean {
-  return (response as { result?: boolean } | undefined)?.result !== false;
+export function executeResponseError(response: unknown, scenario: Scenario): string | undefined {
+  const result = (response as { result?: unknown } | undefined)?.result;
+  if (result === true) {
+    return undefined;
+  }
+  if (result === false) {
+    return `The control node did not find the scenario file ${scenario.scenario_file}.`;
+  }
+  return `Unexpected response of the execute service: ${JSON.stringify(response)}`;
 }

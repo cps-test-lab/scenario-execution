@@ -17,8 +17,9 @@
 import {
   ExecutionStatus,
   controlNames,
-  executeAccepted,
   executeRequest,
+  executeResponseError,
+  executionStatusLabel,
   isBusy,
   parseExecutionStatus,
   parseScenarioList,
@@ -36,8 +37,8 @@ describe("controlNames", () => {
 });
 
 describe("parseScenarioList", () => {
-  it("sorts scenarios by name, ignoring case, and drops entries without a file", () => {
-    const scenarios = parseScenarioList({
+  it("sorts scenarios by name, ignoring case, and counts entries without a file", () => {
+    const { scenarios, invalid } = parseScenarioList({
       scenarios: [
         { name: "nav_to_pose", scenario_file: "/s/nav_to_pose.osc" },
         { name: "Dock", scenario_file: "/s/Dock.osc" },
@@ -46,19 +47,23 @@ describe("parseScenarioList", () => {
       ],
     });
     expect(scenarios.map((scenario) => scenario.name)).toEqual(["Dock", "explore", "nav_to_pose"]);
+    expect(invalid).toBe(1);
   });
 
   it("returns an empty list for a malformed message", () => {
-    expect(parseScenarioList(undefined)).toEqual([]);
-    expect(parseScenarioList({})).toEqual([]);
+    expect(parseScenarioList(undefined)).toEqual({ scenarios: [], invalid: 0 });
+    expect(parseScenarioList({})).toEqual({ scenarios: [], invalid: 0 });
   });
 });
 
 describe("execution status", () => {
-  it("accepts known values only", () => {
+  it("keeps unknown values so that they can be shown", () => {
     expect(parseExecutionStatus({ status: 2 })).toBe(ExecutionStatus.RUNNING);
-    expect(parseExecutionStatus({ status: 9 })).toBeUndefined();
     expect(parseExecutionStatus(undefined)).toBeUndefined();
+    expect(executionStatusLabel(2)).toBe("running");
+    expect(executionStatusLabel(9)).toBe("unknown status 9");
+    expect(executionStatusLabel(undefined)).toBe("no status");
+    expect(isBusy(9)).toBe(false);
   });
 
   it("offers stop while a scenario is starting, running or shutting down", () => {
@@ -78,9 +83,12 @@ describe("ExecuteScenario service", () => {
     });
   });
 
-  it("treats only result=false as rejected", () => {
-    expect(executeAccepted({ result: true })).toBe(true);
-    expect(executeAccepted({ result: false })).toBe(false);
-    expect(executeAccepted(undefined)).toBe(true);
+  it("accepts only result=true", () => {
+    const scenario = { name: "dock", scenario_file: "/s/dock.osc" };
+    expect(executeResponseError({ result: true }, scenario)).toBeUndefined();
+    expect(executeResponseError({ result: false }, scenario)).toBe(
+      "The control node did not find the scenario file /s/dock.osc.",
+    );
+    expect(executeResponseError({}, scenario)).toBe("Unexpected response of the execute service: {}");
   });
 });
