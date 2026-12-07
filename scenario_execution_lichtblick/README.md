@@ -1,7 +1,7 @@
 # Scenario Execution Lichtblick
 
-The `scenario_execution_lichtblick` package is a [Lichtblick](https://github.com/lichtblick-suite/lichtblick) extension that shows the behavior tree of a running scenario as a graph.
-It is the counterpart of the [Scenario View](../scenario_execution_rviz/README.md) panel of `scenario_execution_rviz` for users of Lichtblick instead of RViz.
+The `scenario_execution_lichtblick` package is a [Lichtblick](https://github.com/lichtblick-suite/lichtblick) extension with two panels: one shows the behavior tree of a running scenario as a graph, the other starts and stops scenarios.
+They are the counterparts of the Scenario View and Scenario Control panels of [`scenario_execution_rviz`](../scenario_execution_rviz/README.md) for users of Lichtblick instead of RViz.
 
 ![scenario_graph_panel.png](../docs/images/scenario_graph_panel.png)
 
@@ -19,6 +19,21 @@ The panel subscribes to `/scenario_execution/snapshots` (`py_trees_ros_interface
 The panel works with a live connection through `foxglove_bridge` and with recorded bag files.
 Snapshots are only published when the tree changes, so when replaying a recording the panel preloads all snapshots and shows the one that was valid at the current playback time, also after seeking.
 
+## Scenario Control Panel
+
+The panel controls scenarios through [`scenario_execution_control`](../scenario_execution_control/README.md), which lists the scenarios of a directory and runs the one requested:
+
+```bash
+ros2 launch scenario_execution_control scenario_execution_control_launch.py scenario_dir:=<directory with .osc files>
+```
+
+- Select a scenario in the drop-down list and press **Start**. While a scenario is starting, running, or shutting down, the button stops it instead.
+- The badge shows the execution status reported by the control node: stopped, starting, running, shutting down, or error.
+- The panel settings change the namespace of the control node, `/scenario_execution_control` by default.
+
+Starting and stopping uses service calls, so the panel needs a live connection through `foxglove_bridge`; it cannot control a recording.
+Add a Scenario Graph panel next to it to follow the scenario while it runs.
+
 ## Install
 
 The extension needs [Node.js](https://nodejs.org/) 18 or newer.
@@ -30,7 +45,7 @@ npm run local-install
 ```
 
 `local-install` builds the extension and installs it into the extension folder of the Lichtblick desktop app.
-Restart Lichtblick, or press `Ctrl+R` if it is already open, and add the panel `Scenario Graph` to a layout.
+Restart Lichtblick, or press `Ctrl+R` if it is already open, and add the panels `Scenario Graph` and `Scenario Control` to a layout.
 
 To install the extension elsewhere, for example into the web version of Lichtblick, build a package with `npm run package` and open the resulting `.foxe` file in Lichtblick.
 
@@ -46,10 +61,11 @@ ros2 launch foxglove_bridge foxglove_bridge_launch.xml
 ## Development
 
 ```bash
-npm test           # unit tests for snapshot parsing and layout
+npm test           # unit tests for snapshot parsing, layout, and the control interface
 npm run typecheck  # TypeScript checks
 npm run build      # build dist/extension.js
 ```
 
 The graph component in `src/ScenarioGraph.tsx` does not depend on the Lichtblick API.
 `src/ScenarioGraphPanel.tsx` connects it to the panel API: subscription, settings, and saved state.
+`src/ScenarioControlPanel.tsx` uses the topics and services of `scenario_execution_control`, described in `src/control.ts`.
