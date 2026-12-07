@@ -28,6 +28,7 @@ Currently, the following sub-packages and libraries are available:
 -  :repo_link:`scenario_execution_control`
 -  :repo_link:`scenario_execution_interfaces`
 -  :repo_link:`scenario_execution_rviz`
+-  :repo_link:`scenario_execution_lichtblick`
 
 
 Design for Modularity
@@ -70,6 +71,7 @@ Modules
 - ``scenario_execution_gazebo``: Provides a `Gazebo <https://gazebosim.org/>`_-specific OpenSCENARIO DSL library with actions.
 - ``scenario_execution_interfaces``: Provides ROS2 `interfaces <https://docs.ros.org/en/rolling/Concepts/Basic/About-Interfaces.html>`__, more specifically, messages and services, which are used to interface ROS2 with the ``scenario_execution_control`` package.
 - ``scenario_execution_rviz``: Contains several `rviz <https://github.com/ros2/rviz>`__ plugins for visualizing and controlling scenarios when working with ROS2.
+- ``scenario_execution_lichtblick``: A `Lichtblick <https://github.com/lichtblick-suite/lichtblick>`__ extension that shows the behavior tree of a live or recorded scenario as a graph and controls scenarios through ``scenario_execution_control``.
 - ``simulation/gazebo_tf_publisher``: Publish ground truth transforms from simulation within TF.
 - ``simulation/tb4_sim_scenario``: Run `Turtlebot4 <https://turtlebot.github.io/turtlebot4-user-manual/software/turtlebot4_simulator.html>`_ within simulation, controlled by scenario execution.
 - ``tools/message_modification``: ROS2 nodes to modify messages.
