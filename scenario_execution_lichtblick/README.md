@@ -14,6 +14,7 @@ The panel subscribes to `/scenario_execution/snapshots` (`py_trees_ros_interface
 - Click a node with children to collapse or expand its subtree. A dashed outline and a badge show how many behaviors are hidden.
 - Scroll to zoom, drag to pan, and press **Fit** to show the whole tree again.
 - The header shows the scenario name and its result: `passed` or `failed` once the scenario has ended.
+- If a snapshot cannot be shown completely, for example because a behavior refers to a child that is missing, the panel says so above the graph.
 - The panel settings select the snapshot topic, a top-down or left-to-right layout, and whether feedback messages are shown.
 
 The panel works with a live connection through `foxglove_bridge` and with recorded bag files.

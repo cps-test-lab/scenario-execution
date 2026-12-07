@@ -64,6 +64,8 @@ export type ScenarioTree = {
   nodeCount: number;
   /** Changes only when the structure (not the status) of the tree changes. */
   structureKey: string;
+  /** Parts of the snapshot that could not be shown, for display to the user. */
+  problems: string[];
 };
 
 type RawUuid = { uuid?: ArrayLike<number> } | undefined;
@@ -103,20 +105,15 @@ function toArray<T>(value: ArrayLike<T> | undefined): T[] {
   return value == undefined ? [] : Array.from(value);
 }
 
-function toStatus(value: number | undefined): Status {
-  switch (value) {
-    case Status.RUNNING:
-    case Status.SUCCESS:
-    case Status.FAILURE:
-      return value;
-    default:
-      return Status.INVALID;
-  }
+function isStatus(value: number | undefined): value is Status {
+  return (
+    value === Status.INVALID || value === Status.RUNNING || value === Status.SUCCESS || value === Status.FAILURE
+  );
 }
 
 /**
- * Builds a tree from a BehaviourTree snapshot. The root is the first behaviour whose parent is not
- * part of the snapshot. Unknown child references and cycles are ignored.
+ * Builds a tree from a BehaviourTree snapshot. The root is the behaviour whose parent is not part of
+ * the snapshot. Behaviours that cannot be placed in the tree are left out and reported in problems.
  */
 export function parseSnapshot(message: unknown): ScenarioTree {
   const snapshot = (message ?? {}) as RawSnapshot;
@@ -127,9 +124,17 @@ export function parseSnapshot(message: unknown): ScenarioTree {
     byId.set(uuidToString(behaviour.own_id), behaviour);
   }
 
-  const rawRoot = behaviours.find((b) => !byId.has(uuidToString(b.parent_id)));
+  const problems: string[] = [];
+  const roots = behaviours.filter((b) => !byId.has(uuidToString(b.parent_id)));
+  const rawRoot = roots[0];
   if (rawRoot == undefined) {
-    return { root: undefined, result: undefined, nodeCount: 0, structureKey: "" };
+    if (behaviours.length > 0) {
+      problems.push(`No root among ${behaviours.length} behaviors: every parent id refers to a behavior.`);
+    }
+    return { root: undefined, result: undefined, nodeCount: 0, structureKey: "", problems };
+  }
+  if (roots.length > 1) {
+    problems.push(`${roots.length} behaviors without parent; showing "${rawRoot.name ?? ""}".`);
   }
 
   const visited = new Set<string>();
@@ -145,9 +150,16 @@ export function parseSnapshot(message: unknown): ScenarioTree {
     for (const childId of toArray(raw.child_ids)) {
       const childUuid = uuidToString(childId);
       const child = byId.get(childUuid);
-      if (child != undefined && !visited.has(childUuid)) {
+      if (child == undefined) {
+        problems.push(`"${name}" refers to a child that is not in the snapshot.`);
+      } else if (visited.has(childUuid)) {
+        problems.push(`"${name}" refers to "${child.name ?? ""}" more than once in the tree.`);
+      } else {
         children.push(build(child, key, children.length));
       }
+    }
+    if (!isStatus(raw.status)) {
+      problems.push(`"${name}" has unknown status ${String(raw.status)}, shown as not started.`);
     }
     return {
       key,
@@ -155,7 +167,7 @@ export function parseSnapshot(message: unknown): ScenarioTree {
       name,
       className: raw.class_name ?? "",
       type: raw.type ?? 0,
-      status: toStatus(raw.status),
+      status: isStatus(raw.status) ? raw.status : Status.INVALID,
       message: raw.message ?? "",
       isActive: raw.is_active ?? false,
       children,
@@ -163,11 +175,15 @@ export function parseSnapshot(message: unknown): ScenarioTree {
   };
 
   const root = build(rawRoot, "", 0);
+  if (visited.size < behaviours.length && roots.length === 1) {
+    problems.push(`${behaviours.length - visited.size} behaviors are not reachable from the root.`);
+  }
   return {
     root,
     result: scenarioResult(root.name, toArray(snapshot.blackboard_on_visited_path)),
     nodeCount: visited.size,
     structureKey: structure.join("\n"),
+    problems,
   };
 }
 

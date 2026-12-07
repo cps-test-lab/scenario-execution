@@ -74,7 +74,11 @@ describe("parseSnapshot", () => {
     expect(parseSnapshot({ behaviours: [] }).root).toBeUndefined();
   });
 
-  it("ignores unknown children and cycles", () => {
+  it("reports a well-formed snapshot without problems", () => {
+    expect(parseSnapshot(makeSnapshot(NAV2_EXAMPLE)).problems).toEqual([]);
+  });
+
+  it("leaves out unknown children and cycles and reports them", () => {
     const snapshot = makeSnapshot({ name: "root", children: [{ name: "a" }] });
     const behaviours = snapshot.behaviours as Array<Record<string, unknown>>;
     const rootId = behaviours[0]?.own_id;
@@ -83,6 +87,39 @@ describe("parseSnapshot", () => {
     const tree = parseSnapshot(snapshot);
     expect(tree.nodeCount).toBe(2);
     expect(tree.root?.children[0]?.children).toEqual([]);
+    expect(tree.problems).toEqual([
+      '"a" refers to "root" more than once in the tree.',
+      '"a" refers to a child that is not in the snapshot.',
+    ]);
+  });
+
+  it("reports unknown status values", () => {
+    const snapshot = makeSnapshot({ name: "root" });
+    (snapshot.behaviours as Array<Record<string, unknown>>)[0]!.status = 0;
+    const tree = parseSnapshot(snapshot);
+    expect(tree.root?.status).toBe(Status.INVALID);
+    expect(tree.problems).toEqual(['"root" has unknown status 0, shown as not started.']);
+  });
+
+  it("reports several roots and behaviors it cannot reach", () => {
+    const first = makeSnapshot({ name: "first", children: [{ name: "a" }] });
+    const second = makeSnapshot({ name: "second" });
+    const behaviours = [
+      ...(first.behaviours as Array<Record<string, unknown>>),
+      { ...(second.behaviours as Array<Record<string, unknown>>)[0], own_id: { uuid: new Uint8Array(16).fill(7) } },
+    ];
+    const tree = parseSnapshot({ behaviours });
+    expect(tree.root?.name).toBe("first");
+    expect(tree.problems).toEqual(['2 behaviors without parent; showing "first".']);
+  });
+
+  it("reports a snapshot without root", () => {
+    const snapshot = makeSnapshot({ name: "root", children: [{ name: "a" }] });
+    const behaviours = snapshot.behaviours as Array<Record<string, unknown>>;
+    behaviours[0]!.parent_id = behaviours[1]!.own_id;
+    const tree = parseSnapshot(snapshot);
+    expect(tree.root).toBeUndefined();
+    expect(tree.problems).toEqual(["No root among 2 behaviors: every parent id refers to a behavior."]);
   });
 });
 
