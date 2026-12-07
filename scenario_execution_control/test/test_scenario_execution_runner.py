@@ -33,23 +33,23 @@ class RecordingRunner(ScenarioExecutionRunner):
         return True
 
 
-def test_output_dir_is_passed_as_separate_arguments():
+def test_output_dir_as_separate_args():
     runner = RecordingRunner()
     runner.execute_scenario("/scenarios/test.osc", "/tmp/out")
     assert runner.cmdline[-4:] == ["-p", "scenario:=/scenarios/test.osc", "-p", "output_dir:=/tmp/out"]
 
 
-def test_empty_output_dir_adds_no_arguments():
+def test_empty_output_dir_adds_no_args():
     runner = RecordingRunner()
     runner.execute_scenario("/scenarios/test.osc", "")
     assert runner.cmdline[-2:] == ["-p", "scenario:=/scenarios/test.osc"]
     assert "" not in runner.cmdline
 
 
-def test_start_process_keeps_arguments_with_spaces():
+def test_start_process_keeps_spaces():
     runner = ApplicationRunner(lambda _: None, lambda _: None)
     process = runner.start_process(
         [sys.executable, "-c", "import sys; print(sys.argv[1:])", "scenario:=/my scenarios/test.osc"],
         lambda _: None)
     process.expect(pexpect.EOF)
-    assert "['scenario:=/my scenarios/test.osc']" in process.before
+    assert "['scenario:=/my scenarios/test.osc']" in str(process.before)
