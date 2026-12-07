@@ -24,13 +24,14 @@ import { createRoot } from "react-dom/client";
 import { ColorScheme, PALETTES } from "./ScenarioGraph";
 import {
   DEFAULT_CONTROL_NAMESPACE,
-  EXECUTION_STATUS_LABELS,
   ExecutionStatus,
-  Scenario,
+  ScenarioListContent,
   controlNames,
-  executeAccepted,
   executeRequest,
+  executeResponseError,
+  executionStatusLabel,
   isBusy,
+  isExecutionStatus,
   parseExecutionStatus,
   parseScenarioList,
 } from "./control";
@@ -64,8 +65,8 @@ function errorText(error: unknown): string {
 
 function ScenarioControlPanel({ context }: { context: PanelExtensionContext }): ReactElement {
   const [state, setState] = useState<PanelState>(() => initialPanelState(context.initialState));
-  const [scenarios, setScenarios] = useState<Scenario[] | undefined>();
-  const [status, setStatus] = useState<ExecutionStatus | undefined>();
+  const [scenarioList, setScenarioList] = useState<ScenarioListContent | undefined>();
+  const [status, setStatus] = useState<number | undefined>();
   const [colorScheme, setColorScheme] = useState<ColorScheme>("light");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | undefined>();
@@ -80,7 +81,7 @@ function ScenarioControlPanel({ context }: { context: PanelExtensionContext }): 
       setColorScheme(renderState.colorScheme ?? "light");
       for (const event of renderState.currentFrame ?? []) {
         if (event.topic === names.availableScenariosTopic) {
-          setScenarios(parseScenarioList(event.message));
+          setScenarioList(parseScenarioList(event.message));
         } else if (event.topic === names.statusTopic) {
           setStatus(parseExecutionStatus(event.message));
         }
@@ -91,7 +92,7 @@ function ScenarioControlPanel({ context }: { context: PanelExtensionContext }): 
   }, [context, names]);
 
   useEffect(() => {
-    setScenarios(undefined);
+    setScenarioList(undefined);
     setStatus(undefined);
     context.subscribe([{ topic: names.availableScenariosTopic }, { topic: names.statusTopic }]);
     return () => {
@@ -141,6 +142,8 @@ function ScenarioControlPanel({ context }: { context: PanelExtensionContext }): 
     renderDone?.();
   }, [renderDone]);
 
+  const scenarios = scenarioList?.scenarios;
+
   // Keep the selection if the list still contains it, otherwise fall back to the first entry.
   const selected = useMemo(
     () => scenarios?.find((scenario) => scenario.name === state.selected) ?? scenarios?.[0],
@@ -160,9 +163,7 @@ function ScenarioControlPanel({ context }: { context: PanelExtensionContext }): 
         await context.callService(names.stopService, {});
       } else if (selected != undefined) {
         const response = await context.callService(names.executeService, executeRequest(selected));
-        if (!executeAccepted(response)) {
-          setError(`Scenario file not found by the control node: ${selected.scenario_file}`);
-        }
+        setError(executeResponseError(response, selected));
       }
     } catch (err) {
       setError(`Service call failed: ${errorText(err)}`);
@@ -172,17 +173,24 @@ function ScenarioControlPanel({ context }: { context: PanelExtensionContext }): 
   }, [context, busy, names, selected]);
 
   const palette = PALETTES[colorScheme];
-  const statusStyle = palette.status[status != undefined ? STATUS_STYLE[status] : Status.INVALID];
-  const statusLabel = status != undefined ? EXECUTION_STATUS_LABELS[status] : "no status";
+  const statusStyle =
+    palette.status[
+      status == undefined ? Status.INVALID : isExecutionStatus(status) ? STATUS_STYLE[status] : Status.FAILURE
+    ];
+  const statusLabel = executionStatusLabel(status);
 
   let hint: string | undefined;
   if (!canCallServices) {
     hint = "This data source cannot call services. Connect to foxglove_bridge to control scenarios.";
   } else if (scenarios == undefined) {
     hint = `Waiting for ${names.availableScenariosTopic}. Is scenario_execution_control running?`;
-  } else if (scenarios.length === 0) {
+  } else if (scenarios.length === 0 && scenarioList?.invalid === 0) {
     hint = "The scenario directory contains no .osc files.";
   }
+  const invalidHint =
+    scenarioList != undefined && scenarioList.invalid > 0
+      ? `${scenarioList.invalid} entries of ${names.availableScenariosTopic} name no scenario file and are not listed.`
+      : undefined;
 
   return (
     <div
@@ -238,6 +246,7 @@ function ScenarioControlPanel({ context }: { context: PanelExtensionContext }): 
         </span>
       </div>
       {hint != undefined && <div style={{ color: palette.muted }}>{hint}</div>}
+      {invalidHint != undefined && <div style={{ color: palette.status[Status.FAILURE].stroke }}>{invalidHint}</div>}
       {error != undefined && <div style={{ color: palette.status[Status.FAILURE].stroke }}>{error}</div>}
     </div>
   );
