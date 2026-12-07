@@ -252,9 +252,27 @@ function ScenarioGraphPanel({ context }: { context: PanelExtensionContext }): Re
         fontSize: 12,
       }}
     >
+      {tree.problems.length > 0 && (
+        <div
+          style={{ padding: "4px 8px", color: palette.status[Status.FAILURE].stroke }}
+          title={tree.problems.join("\n")}
+        >
+          {tree.problems.length === 1
+            ? tree.problems[0]
+            : `${tree.problems[0]} (and ${tree.problems.length - 1} more, hover for details)`}
+        </div>
+      )}
       {tree.root == undefined ? (
         <div style={{ margin: "auto", color: palette.muted, textAlign: "center", padding: 16 }}>
-          Waiting for behavior tree snapshots on <code>{state.topic}</code>
+          {snapshot == undefined ? (
+            <>
+              Waiting for behavior tree snapshots on <code>{state.topic}</code>
+            </>
+          ) : (
+            <>
+              The last snapshot on <code>{state.topic}</code> contains no behavior tree.
+            </>
+          )}
         </div>
       ) : (
         <>

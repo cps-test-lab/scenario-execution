@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Builds BehaviourTree snapshot messages, decoded the way Lichtblick delivers them, for tests and
-// for rendering previews.
+// Builds BehaviourTree snapshot messages, decoded the way Lichtblick delivers them, for tests.
 
 import { Status } from "./tree";
 
