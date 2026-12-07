@@ -16,8 +16,10 @@
 
 import { ExtensionContext } from "@lichtblick/suite";
 
+import { initScenarioControlPanel } from "./ScenarioControlPanel";
 import { initScenarioGraphPanel } from "./ScenarioGraphPanel";
 
 export function activate(extensionContext: ExtensionContext): void {
   extensionContext.registerPanel({ name: "Scenario Graph", initPanel: initScenarioGraphPanel });
+  extensionContext.registerPanel({ name: "Scenario Control", initPanel: initScenarioControlPanel });
 }
