@@ -57,7 +57,6 @@ export type TreeNode = {
   type: number;
   status: Status;
   message: string;
-  isActive: boolean;
   children: TreeNode[];
 };
 
@@ -173,7 +172,6 @@ export function parseSnapshot(message: unknown): ScenarioTree {
       type: raw.type ?? 0,
       status: isStatus(raw.status) ? raw.status : Status.INVALID,
       message: raw.message ?? "",
-      isActive: raw.is_active ?? false,
       children,
     };
   };
