@@ -25,8 +25,10 @@ export type ControlNames = {
   stopService: string;
 };
 
+/** The control node's names are absolute, so a namespace without a leading slash gets one. */
 export function controlNames(namespace: string): ControlNames {
-  const prefix = namespace.replace(/\/+$/, "");
+  const inner = namespace.trim().replace(/^\/+|\/+$/g, "");
+  const prefix = inner === "" ? "" : `/${inner}`;
   return {
     availableScenariosTopic: `${prefix}/available_scenarios`,
     statusTopic: `${prefix}/status`,
@@ -59,16 +61,21 @@ export type ScenarioListContent = {
   scenarios: Scenario[];
   /** Number of entries left out because they name no scenario file. */
   invalid: number;
+  /** Set when the message holds no scenario list at all. */
+  malformed: boolean;
 };
 
 export function parseScenarioList(message: unknown): ScenarioListContent {
   const raw = (message as { scenarios?: ArrayLike<Partial<Scenario>> } | undefined)?.scenarios;
-  const entries = raw == undefined ? [] : Array.from(raw);
+  if (raw == undefined) {
+    return { scenarios: [], invalid: 0, malformed: true };
+  }
+  const entries = Array.from(raw);
   const scenarios = entries
     .filter((entry) => typeof entry.scenario_file === "string" && entry.scenario_file !== "")
     .map((entry) => ({ name: entry.name ?? "", scenario_file: entry.scenario_file ?? "" }))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
-  return { scenarios, invalid: entries.length - scenarios.length };
+  return { scenarios, invalid: entries.length - scenarios.length, malformed: false };
 }
 
 /** The raw status value; values outside ExecutionStatus are kept so that they can be shown. */

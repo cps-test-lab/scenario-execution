@@ -184,13 +184,15 @@ function ScenarioControlPanel({ context }: { context: PanelExtensionContext }): 
     hint = "This data source cannot call services. Connect to foxglove_bridge to control scenarios.";
   } else if (scenarios == undefined) {
     hint = `Waiting for ${names.availableScenariosTopic}. Is scenario_execution_control running?`;
-  } else if (scenarios.length === 0 && scenarioList?.invalid === 0) {
+  } else if (scenarios.length === 0 && scenarioList?.invalid === 0 && scenarioList.malformed === false) {
     hint = "The scenario directory contains no .osc files.";
   }
-  const invalidHint =
-    scenarioList != undefined && scenarioList.invalid > 0
-      ? `${scenarioList.invalid} entries of ${names.availableScenariosTopic} name no scenario file and are not listed.`
-      : undefined;
+  let invalidHint: string | undefined;
+  if (scenarioList?.malformed === true) {
+    invalidHint = `The last message on ${names.availableScenariosTopic} holds no scenario list.`;
+  } else if (scenarioList != undefined && scenarioList.invalid > 0) {
+    invalidHint = `${scenarioList.invalid} entries of ${names.availableScenariosTopic} name no scenario file and are not listed.`;
+  }
 
   return (
     <div
