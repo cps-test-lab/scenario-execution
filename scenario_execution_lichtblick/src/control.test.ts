@@ -34,6 +34,13 @@ describe("controlNames", () => {
       stopService: "/scenario_execution_control/stop_scenario",
     });
   });
+
+  it("makes a namespace without a leading slash absolute", () => {
+    expect(controlNames("robot1/control").statusTopic).toBe("/robot1/control/status");
+    expect(controlNames("//robot1/control//").statusTopic).toBe("/robot1/control/status");
+    expect(controlNames(" robot1 ").statusTopic).toBe("/robot1/status");
+    expect(controlNames("/").statusTopic).toBe("/status");
+  });
 });
 
 describe("parseScenarioList", () => {
@@ -50,9 +57,10 @@ describe("parseScenarioList", () => {
     expect(invalid).toBe(1);
   });
 
-  it("returns an empty list for a malformed message", () => {
-    expect(parseScenarioList(undefined)).toEqual({ scenarios: [], invalid: 0 });
-    expect(parseScenarioList({})).toEqual({ scenarios: [], invalid: 0 });
+  it("marks a message without a scenario list as malformed", () => {
+    expect(parseScenarioList(undefined)).toEqual({ scenarios: [], invalid: 0, malformed: true });
+    expect(parseScenarioList({})).toEqual({ scenarios: [], invalid: 0, malformed: true });
+    expect(parseScenarioList({ scenarios: [] })).toEqual({ scenarios: [], invalid: 0, malformed: false });
   });
 });
 

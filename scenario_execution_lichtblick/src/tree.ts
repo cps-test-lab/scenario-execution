@@ -50,11 +50,13 @@ export type TreeNode = {
   key: string;
   uuid: string;
   name: string;
+  /** Fully qualified, as py_trees_ros publishes it: `module.ClassName`. */
   className: string;
+  /** The class without its module, for display. */
+  classLabel: string;
   type: number;
   status: Status;
   message: string;
-  isActive: boolean;
   children: TreeNode[];
 };
 
@@ -166,10 +168,10 @@ export function parseSnapshot(message: unknown): ScenarioTree {
       uuid,
       name,
       className: raw.class_name ?? "",
+      classLabel: (raw.class_name ?? "").split(".").pop() ?? "",
       type: raw.type ?? 0,
       status: isStatus(raw.status) ? raw.status : Status.INVALID,
       message: raw.message ?? "",
-      isActive: raw.is_active ?? false,
       children,
     };
   };

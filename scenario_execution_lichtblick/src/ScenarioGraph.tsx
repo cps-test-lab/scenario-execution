@@ -99,7 +99,7 @@ function NodeBox(props: {
   const style = palette.status[node.status];
   const maxChars = Math.floor((options.nodeWidth - 30) / CHAR_WIDTH);
   const typeName = BEHAVIOUR_TYPE_NAMES[node.type] ?? "";
-  const subtitle = [node.className, typeName].find((text) => text !== "" && text !== node.name) ?? "";
+  const subtitle = [node.classLabel, typeName].find((text) => text !== "" && text !== node.name) ?? "";
   const canToggle = node.children.length > 0 && onToggle != undefined;
   const tooltip = [
     node.name,

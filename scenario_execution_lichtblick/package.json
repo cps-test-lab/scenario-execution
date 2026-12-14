@@ -1,7 +1,7 @@
 {
   "name": "scenario-execution-lichtblick",
   "displayName": "Scenario Execution",
-  "description": "Graph view of the scenario-execution behavior tree for Lichtblick",
+  "description": "Graph view and control of scenario-execution scenarios for Lichtblick",
   "publisher": "scenario-execution",
   "homepage": "https://github.com/cps-test-lab/scenario-execution",
   "version": "0.1.0",
@@ -21,9 +21,6 @@
     "package": "lichtblick-extension package",
     "test": "jest",
     "typecheck": "tsc --noEmit"
-  },
-  "overrides": {
-    "webpack": "5.105.0"
   },
   "jest": {
     "preset": "ts-jest",

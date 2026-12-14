@@ -61,33 +61,36 @@ export function makeSnapshot(
 /** Shape of the example_nav2 scenario while the robot is navigating. */
 export const NAV2_EXAMPLE: SpecNode = {
   name: "nav2_simulation_nav_to_pose",
-  className: "RunScenario",
+  className: "py_trees.composites.Sequence",
   type: 2,
   status: Status.RUNNING,
   children: [
     {
       name: "Parallel",
+      className: "py_trees.composites.Parallel",
       type: 4,
       status: Status.RUNNING,
       children: [
         {
           name: "test_drive",
+          className: "py_trees.composites.Sequence",
           type: 2,
           status: Status.RUNNING,
           children: [
-            { name: "InitNav2", className: "InitNav2", status: Status.SUCCESS, message: "Navigator active." },
-            { name: "NavToPose", className: "NavToPose", status: Status.RUNNING, message: "Executing navigation." },
-            { name: "NavToPose", className: "NavToPose" },
-            { name: "emit end", className: "ScenarioEvent" },
+            { name: "InitNav2", className: "scenario_execution_nav2.actions.init_nav2.InitNav2", status: Status.SUCCESS, message: "Navigator active." },
+            { name: "NavToPose", className: "scenario_execution_nav2.actions.nav_to_pose.NavToPose", status: Status.RUNNING, message: "Executing navigation." },
+            { name: "NavToPose", className: "scenario_execution_nav2.actions.nav_to_pose.NavToPose" },
+            { name: "emit end", className: "scenario_execution.model.model_to_py_tree.TopicPublish" },
           ],
         },
         {
           name: "time_out",
+          className: "py_trees.composites.Sequence",
           type: 2,
           status: Status.RUNNING,
           children: [
-            { name: "wait 240s", className: "TimerBehaviour", status: Status.RUNNING, message: "still running" },
-            { name: "emit fail", className: "ScenarioEvent" },
+            { name: "wait 240s", className: "scenario_execution.clock_behaviors.ClockTimer", status: Status.RUNNING, message: "still running" },
+            { name: "emit fail", className: "scenario_execution.model.model_to_py_tree.TopicPublish" },
           ],
         },
       ],
