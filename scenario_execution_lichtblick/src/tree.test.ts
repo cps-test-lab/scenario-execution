@@ -35,6 +35,14 @@ describe("parseSnapshot", () => {
     expect(drive?.children[1]?.message).toBe("Executing navigation.");
   });
 
+  it("labels each behavior with its class without the module", () => {
+    const tree = parseSnapshot(makeSnapshot(NAV2_EXAMPLE));
+    const drive = tree.root?.children[0]?.children[0];
+    expect(drive?.classLabel).toBe("Sequence");
+    expect(drive?.children[0]?.className).toBe("scenario_execution_nav2.actions.init_nav2.InitNav2");
+    expect(drive?.children[0]?.classLabel).toBe("InitNav2");
+  });
+
   it("gives siblings with equal names distinct keys", () => {
     const tree = parseSnapshot(makeSnapshot(NAV2_EXAMPLE));
     const keys = tree.root?.children[0]?.children[0]?.children.map((child) => child.key) ?? [];
