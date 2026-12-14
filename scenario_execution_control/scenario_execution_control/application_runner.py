@@ -19,6 +19,7 @@
 """
 Execute an application.
 """
+import shlex
 from enum import Enum
 from threading import Thread, Event
 from datetime import datetime, timedelta
@@ -113,13 +114,13 @@ class ApplicationRunner(object):
         """
         if not argument_list:
             raise KeyError("No arguments given!")
-        if not isinstance(argument_list, str):
-            executable = " ".join(argument_list)
+        if isinstance(argument_list, str):
+            log_fct("Executing: " + argument_list)
+            process = pexpect.spawn(argument_list, env=env, cwd=cwd, encoding='utf-8')
         else:
-            executable = argument_list
-
-        log_fct("Executing: " + executable)
-        process = pexpect.spawn(executable, env=env, cwd=cwd, encoding='utf-8')
+            # Passing the arguments as a list keeps arguments that contain spaces intact.
+            log_fct("Executing: " + shlex.join(argument_list))
+            process = pexpect.spawn(argument_list[0], list(argument_list[1:]), env=env, cwd=cwd, encoding='utf-8')
         # process.logfile_read = sys.stdout
 
         return process
