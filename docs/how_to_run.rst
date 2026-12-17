@@ -716,11 +716,13 @@ The ``SimulationInterface`` lifecycle is aligned with the
 
 **Running a scenario with a simulation**
 
-Pass the ``--simulation`` flag with the fully-qualified class path:
+Pass the ``--simulation`` flag with the fully-qualified class path, or the path of the file
+that defines the class:
 
 .. code-block:: bash
 
    scenario_execution --simulation my_pkg.my_sim:MySimulation my_scenario.osc
+   scenario_execution --simulation path/to/my_sim.py:MySimulation my_scenario.osc
 
 **Accessing the simulation from behaviors**
 
