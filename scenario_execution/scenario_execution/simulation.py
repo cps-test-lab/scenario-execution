@@ -30,6 +30,7 @@ import inspect
 import os
 import time
 from abc import ABC, abstractmethod
+from typing import Callable
 
 
 class Clock(ABC):
@@ -294,12 +295,15 @@ class SimulationSpecError(ValueError):
     """A ``--simulation`` spec that names no loadable simulation class."""
 
 
-def resolve_simulation_class(spec: str) -> type:
+def resolve_simulation_class(spec: str) -> Callable[[], 'SimulationInterface']:
     """Return the class a ``--simulation`` spec names, without instantiating it.
 
     ``spec`` is ``module.path:ClassName``, ``path/to/file.py`` or ``path/to/file.py:ClassName``;
     a file path is one containing ``/`` or ending in ``.py``. Without a class name, or with an
     empty one, the module must define exactly one class. Importing the module runs its code.
+
+    A class name may also name another callable, such as a factory function, since the runner
+    instantiates the simulation by calling what this returns; it is returned as it is.
 
     :raises SimulationSpecError: naming why the spec resolves to no class.
     """
@@ -335,7 +339,7 @@ def resolve_simulation_class(spec: str) -> type:
         if cls is None:
             raise SimulationSpecError(f"Class '{class_name}' not found in '{path_or_module}'")
         if not callable(cls):
-            raise SimulationSpecError(f"'{class_name}' in '{path_or_module}' is not a class")
+            raise SimulationSpecError(f"'{class_name}' in '{path_or_module}' is not callable")
         return cls
 
     candidates = [

@@ -882,7 +882,7 @@ def _load_simulation(spec: str, kwargs: dict | None = None):
     try:
         return cls(**(kwargs or {}))
     except Exception as e:  # pylint: disable=broad-except
-        print(f"Error: Could not instantiate simulation class '{cls.__name__}': {e}")
+        print(f"Error: Could not instantiate simulation class '{getattr(cls, '__name__', type(cls).__name__)}': {e}")
         sys.exit(1)
 
 

@@ -32,6 +32,25 @@ class OneSim:
         COUNT.append(1)
 """
 
+CALLABLES = """
+class Sim:
+    def __init__(self, fail=False):
+        if fail:
+            raise RuntimeError("ctor")
+
+
+class Failing:
+    def __call__(self):
+        raise RuntimeError("instance boom")
+
+
+def factory():
+    return Sim()
+
+
+INSTANCE = Failing()
+"""
+
 TWO_CLASSES = """
 class A:
     pass
@@ -90,7 +109,7 @@ class TestResolveSimulationClass(unittest.TestCase):
             empty: 'No classes found',
             broken: 'boom',
             f'{two}:C': "Class 'C' not found",
-            f'{empty}:X': "'X' in '" + empty + "' is not a class",
+            f'{empty}:X': "'X' in '" + empty + "' is not callable",
             'no_such_module_for_resolve:Sim': "Could not import simulation module 'no_such_module_for_resolve'",
             'plain_module_name': "'module.path:ClassName' format",
             no_suffix: 'not a Python module file',
@@ -116,6 +135,17 @@ class TestResolveSimulationClass(unittest.TestCase):
         sys.path.insert(0, self.dir)
         with self.assertRaises(SystemExit) as ctx:
             _load_simulation('resolve_broken_mod:Sim')
+        self.assertEqual(ctx.exception.code, 1)
+
+    def test_a_factory_function_is_returned_and_called_by_the_runner(self):
+        path = self.write('callables.py', CALLABLES)
+        self.assertEqual(resolve_simulation_class(f'{path}:factory').__name__, 'factory')
+        self.assertEqual(type(_load_simulation(f'{path}:factory')).__name__, 'Sim')
+
+    def test_the_runner_reports_a_callable_instance_that_fails(self):
+        path = self.write('callables.py', CALLABLES)
+        with self.assertRaises(SystemExit) as ctx:
+            _load_simulation(f'{path}:INSTANCE')
         self.assertEqual(ctx.exception.code, 1)
 
     def test_the_runner_instantiates_the_resolved_class(self):
