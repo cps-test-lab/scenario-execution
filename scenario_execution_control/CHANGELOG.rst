@@ -2,6 +2,11 @@
 Changelog for package scenario_execution_control
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+1.10.0 (2026-12-17)
+-------------------
+* Keep argument boundaries when scenario_execution_control starts a scenario (`#154 <https://github.com/cps-test-lab/scenario-execution/issues/154>`_)
+* Contributors: Florian Mirus
+
 1.9.0 (2026-11-18)
 ------------------
 

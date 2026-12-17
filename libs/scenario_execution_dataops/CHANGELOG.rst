@@ -2,6 +2,9 @@
 Changelog for package scenario_execution_dataops
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+1.10.0 (2026-12-17)
+-------------------
+
 1.9.0 (2026-11-18)
 ------------------
 * A parameter document's _reset mapping carries runner arguments for reset() (`#149 <https://github.com/cps-test-lab/scenario-execution/issues/149>`_)
