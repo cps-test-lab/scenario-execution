@@ -2,6 +2,11 @@
 Changelog for package scenario_execution
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+1.10.0 (2026-12-17)
+-------------------
+* ``scenario_execution.resolve_simulation_class`` resolves a ``--simulation`` value to its class without instantiating it, raising ``SimulationSpecError`` with the reason; a value the runner could not load is reported in one line instead of a traceback (`#156 <https://github.com/cps-test-lab/scenario-execution/issues/156>`_)
+* Contributors: fred-labs
+
 1.9.0 (2026-11-18)
 ------------------
 * A serialized model names the source file of each element by its base name (`#150 <https://github.com/cps-test-lab/scenario-execution/issues/150>`_)
