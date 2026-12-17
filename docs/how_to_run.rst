@@ -39,7 +39,7 @@ Runtime Parameters
    * - ``-s STEP_DURATION`` ``--step-duration STEP_DURATION``
      - Duration in seconds between behavior tree ticks (default: ``0.1``); ticks are paced to it, and a tick that runs longer is reported. With a step-based ``--simulation`` the simulation's ``dt`` governs the tick period instead. See `Tick and action timing`_ for recording whether the rate was actually held.
    * - ``--simulation MODULE:CLASS``
-     - Step-based simulation interface to use. The value must be in ``module.path:ClassName`` format, where the class implements :class:`SimulationInterface <scenario_execution.SimulationInterface>` and is instantiated with no arguments. See `Step-based simulation`_ for details.
+     - Step-based simulation interface to use: ``module.path:ClassName``, ``path/to/file.py`` or ``path/to/file.py:ClassName``, where the class implements :class:`SimulationInterface <scenario_execution.SimulationInterface>` and is instantiated with no arguments; without a class name the module must define exactly one class. ``scenario_execution.resolve_simulation_class`` resolves a value to its class without instantiating it, raising ``SimulationSpecError`` with the reason. See `Step-based simulation`_ for details.
    * - ``--snapshot-period SECONDS``
      - Only with ``scenario_execution_ros``. How often to publish the behavior tree state on ``/scenario_execution/snapshots``. By default a snapshot is published only when a behavior's status changes. To record tree progress to a file instead, see `Behavior tree status log`_.
    * - ``--output-result-per-scenario``

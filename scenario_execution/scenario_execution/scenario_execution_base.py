@@ -15,7 +15,6 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import importlib
 import inspect
 import os
 import sys
@@ -31,7 +30,7 @@ from scenario_execution.utils import bt_logger
 from scenario_execution.utils import tick_recorder
 from scenario_execution import tick_report
 from scenario_execution.model.model_file_loader import ModelFileLoader
-from scenario_execution.simulation import HostClock, SimulationClock
+from scenario_execution.simulation import HostClock, SimulationClock, SimulationSpecError, resolve_simulation_class
 from scenario_execution.actions.process_registry import ProcessRegistry
 from dataclasses import dataclass
 from xml.sax.saxutils import escape  # nosec B406 # escape is only used on an internally generated error string
@@ -873,61 +872,12 @@ class ScenarioExecution(object):
 
 
 def _load_simulation(spec: str, kwargs: dict | None = None):
-    """Dynamically import and instantiate a SimulationInterface from a 'module:Class' spec
-    or a file path spec ('path/to/file.py' or 'path/to/file.py:ClassName')."""
-    # Determine if this looks like a file path (contains '/' or ends with '.py')
-    # Split off an optional ':ClassName' suffix first
-    if ':' in spec:
-        path_or_module, class_name = spec.rsplit(':', 1)
-    else:
-        path_or_module, class_name = spec, None
-
-    is_file_path = '/' in path_or_module or path_or_module.endswith('.py')
-
-    if is_file_path:
-        file_path = os.path.abspath(path_or_module)
-        if not os.path.isfile(file_path):
-            print(f"Error: Simulation file not found: '{file_path}'")
-            sys.exit(1)
-        module_name = os.path.splitext(os.path.basename(file_path))[0]
-        loader_spec = importlib.util.spec_from_file_location(module_name, file_path)
-        module = importlib.util.module_from_spec(loader_spec)
-        try:
-            loader_spec.loader.exec_module(module)
-        except Exception as e:  # pylint: disable=broad-except
-            print(f"Error: Could not load simulation file '{file_path}': {e}")
-            sys.exit(1)
-    else:
-        if class_name is None:
-            print(f"Error: --simulation must be in 'module.path:ClassName' format or a file path, got '{spec}'")
-            sys.exit(1)
-        try:
-            module = importlib.import_module(path_or_module)
-        except ImportError as e:
-            print(f"Error: Could not import simulation module '{path_or_module}': {e}")
-            sys.exit(1)
-
-    if class_name:
-        cls = getattr(module, class_name, None)
-        if cls is None:
-            print(f"Error: Class '{class_name}' not found in '{path_or_module}'")
-            sys.exit(1)
-    else:
-        # Auto-detect: find the first class defined in the module that looks like a simulation
-        candidates = [
-            obj for name, obj in inspect.getmembers(module, inspect.isclass)
-            if obj.__module__ == module.__name__
-        ]
-        if not candidates:
-            print(f"Error: No classes found in '{path_or_module}'. "
-                  "Specify a class name with 'path/to/file.py:ClassName'.")
-            sys.exit(1)
-        if len(candidates) > 1:
-            names = ', '.join(c.__name__ for c in candidates)
-            print(f"Error: Multiple classes found in '{path_or_module}' ({names}). "
-                  "Specify one with 'path/to/file.py:ClassName'.")
-            sys.exit(1)
-        cls = candidates[0]
+    """Resolve a --simulation spec with resolve_simulation_class and instantiate it."""
+    try:
+        cls = resolve_simulation_class(spec)
+    except SimulationSpecError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
 
     try:
         return cls(**(kwargs or {}))
