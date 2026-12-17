@@ -24,8 +24,13 @@ ros-simulation/simulation_interfaces standard:
   - shutdown() -> SetSimulationState(STATE_QUITTING)
 """
 
+import importlib
+import importlib.util
+import inspect
+import os
 import time
 from abc import ABC, abstractmethod
+from typing import Callable
 
 
 class Clock(ABC):
@@ -284,3 +289,68 @@ class SimulationInterface(ABC):
         Analogous to ``SetSimulationState(STATE_QUITTING)`` in
         simulation_interfaces.
         """
+
+
+class SimulationSpecError(ValueError):
+    """A ``--simulation`` spec that names no loadable simulation class."""
+
+
+def resolve_simulation_class(spec: str) -> Callable[..., 'SimulationInterface']:
+    """Return the class a ``--simulation`` spec names, without instantiating it.
+
+    ``spec`` is ``module.path:ClassName``, ``path/to/file.py`` or ``path/to/file.py:ClassName``;
+    a file path is one containing ``/`` or ending in ``.py``. Without a class name, or with an
+    empty one, the module must define exactly one class. Importing the module runs its code.
+
+    A class name may also name another callable, such as a factory function, since the runner
+    instantiates the simulation by calling what this returns; it is returned as it is.
+
+    :raises SimulationSpecError: naming why the spec resolves to no class.
+    """
+    if ':' in spec:
+        path_or_module, class_name = spec.rsplit(':', 1)
+    else:
+        path_or_module, class_name = spec, None
+
+    if '/' in path_or_module or path_or_module.endswith('.py'):
+        file_path = os.path.abspath(path_or_module)
+        if not os.path.isfile(file_path):
+            raise SimulationSpecError(f"Simulation file not found: '{file_path}'")
+        module_name = os.path.splitext(os.path.basename(file_path))[0]
+        loader_spec = importlib.util.spec_from_file_location(module_name, file_path)
+        if loader_spec is None:
+            raise SimulationSpecError(f"Could not load simulation file '{file_path}': not a Python module file")
+        module = importlib.util.module_from_spec(loader_spec)
+        try:
+            loader_spec.loader.exec_module(module)
+        except Exception as e:  # pylint: disable=broad-except
+            raise SimulationSpecError(f"Could not load simulation file '{file_path}': {e}") from e
+    else:
+        if class_name is None:
+            raise SimulationSpecError(
+                f"--simulation must be in 'module.path:ClassName' format or a file path, got '{spec}'")
+        try:
+            module = importlib.import_module(path_or_module)
+        except Exception as e:  # pylint: disable=broad-except
+            raise SimulationSpecError(f"Could not import simulation module '{path_or_module}': {e}") from e
+
+    if class_name:
+        cls = getattr(module, class_name, None)
+        if cls is None:
+            raise SimulationSpecError(f"Class '{class_name}' not found in '{path_or_module}'")
+        if not callable(cls):
+            raise SimulationSpecError(f"'{class_name}' in '{path_or_module}' is not callable")
+        return cls
+
+    candidates = [
+        obj for _, obj in inspect.getmembers(module, inspect.isclass)
+        if obj.__module__ == module.__name__
+    ]
+    if not candidates:
+        raise SimulationSpecError(f"No classes found in '{path_or_module}'. "
+                                  "Specify a class name with 'path/to/file.py:ClassName'.")
+    if len(candidates) > 1:
+        names = ', '.join(c.__name__ for c in candidates)
+        raise SimulationSpecError(f"Multiple classes found in '{path_or_module}' ({names}). "
+                                  "Specify one with 'path/to/file.py:ClassName'.")
+    return candidates[0]
