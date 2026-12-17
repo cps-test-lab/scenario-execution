@@ -90,6 +90,7 @@ class TestResolveSimulationClass(unittest.TestCase):
             empty: 'No classes found',
             broken: 'boom',
             f'{two}:C': "Class 'C' not found",
+            f'{empty}:X': "'X' in '" + empty + "' is not a class",
             'no_such_module_for_resolve:Sim': "Could not import simulation module 'no_such_module_for_resolve'",
             'plain_module_name': "'module.path:ClassName' format",
             no_suffix: 'not a Python module file',

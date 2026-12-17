@@ -334,6 +334,8 @@ def resolve_simulation_class(spec: str) -> type:
         cls = getattr(module, class_name, None)
         if cls is None:
             raise SimulationSpecError(f"Class '{class_name}' not found in '{path_or_module}'")
+        if not callable(cls):
+            raise SimulationSpecError(f"'{class_name}' in '{path_or_module}' is not a class")
         return cls
 
     candidates = [
