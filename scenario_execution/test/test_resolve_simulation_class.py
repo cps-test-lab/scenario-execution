@@ -50,7 +50,7 @@ class TestResolveSimulationClass(unittest.TestCase):
 
     def tearDown(self):
         sys.path[:] = [p for p in sys.path if p != self.dir]
-        for name in ('resolve_one_mod', 'resolve_two_mod'):
+        for name in ('resolve_one_mod', 'resolve_two_mod', 'resolve_broken_mod'):
             sys.modules.pop(name, None)
         self.tmp.cleanup()
 
@@ -81,6 +81,9 @@ class TestResolveSimulationClass(unittest.TestCase):
         two = self.write('two.py', TWO_CLASSES)
         empty = self.write('empty.py', 'X = 1\n')
         broken = self.write('broken.py', 'raise RuntimeError("boom")\n')
+        self.write('resolve_broken_mod.py', 'raise RuntimeError("module boom")\n')
+        no_suffix = self.write('no_suffix', 'class Sim:\n    pass\n')
+        sys.path.insert(0, self.dir)
         cases = {
             os.path.join(self.dir, 'missing.py'): 'Simulation file not found',
             two: 'Multiple classes found',
@@ -89,6 +92,10 @@ class TestResolveSimulationClass(unittest.TestCase):
             f'{two}:C': "Class 'C' not found",
             'no_such_module_for_resolve:Sim': "Could not import simulation module 'no_such_module_for_resolve'",
             'plain_module_name': "'module.path:ClassName' format",
+            no_suffix: 'not a Python module file',
+            'resolve_broken_mod:Sim': "Could not import simulation module 'resolve_broken_mod': module boom",
+            ':Sim': "Could not import simulation module ''",
+            '.relative:Sim': "Could not import simulation module '.relative'",
         }
         for spec, reason in cases.items():
             with self.subTest(spec=spec):
@@ -101,6 +108,13 @@ class TestResolveSimulationClass(unittest.TestCase):
         two = self.write('two.py', TWO_CLASSES)
         with self.assertRaises(SystemExit) as ctx:
             _load_simulation(two)
+        self.assertEqual(ctx.exception.code, 1)
+
+    def test_the_runner_reports_a_module_that_fails_to_import(self):
+        self.write('resolve_broken_mod.py', 'raise RuntimeError("module boom")\n')
+        sys.path.insert(0, self.dir)
+        with self.assertRaises(SystemExit) as ctx:
+            _load_simulation('resolve_broken_mod:Sim')
         self.assertEqual(ctx.exception.code, 1)
 
     def test_the_runner_instantiates_the_resolved_class(self):

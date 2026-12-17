@@ -314,6 +314,8 @@ def resolve_simulation_class(spec: str) -> type:
             raise SimulationSpecError(f"Simulation file not found: '{file_path}'")
         module_name = os.path.splitext(os.path.basename(file_path))[0]
         loader_spec = importlib.util.spec_from_file_location(module_name, file_path)
+        if loader_spec is None:
+            raise SimulationSpecError(f"Could not load simulation file '{file_path}': not a Python module file")
         module = importlib.util.module_from_spec(loader_spec)
         try:
             loader_spec.loader.exec_module(module)
@@ -325,7 +327,7 @@ def resolve_simulation_class(spec: str) -> type:
                 f"--simulation must be in 'module.path:ClassName' format or a file path, got '{spec}'")
         try:
             module = importlib.import_module(path_or_module)
-        except ImportError as e:
+        except Exception as e:  # pylint: disable=broad-except
             raise SimulationSpecError(f"Could not import simulation module '{path_or_module}': {e}") from e
 
     if class_name:
