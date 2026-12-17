@@ -14,6 +14,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -126,9 +128,12 @@ class TestResolveSimulationClass(unittest.TestCase):
 
     def test_the_runner_reports_a_failure_as_before(self):
         two = self.write('two.py', TWO_CLASSES)
-        with self.assertRaises(SystemExit) as ctx:
+        out = io.StringIO()
+        with self.assertRaises(SystemExit) as ctx, contextlib.redirect_stdout(out):
             _load_simulation(two)
         self.assertEqual(ctx.exception.code, 1)
+        expected = f"Error: Multiple classes found in '{two}' (A, B). Specify one with 'path/to/file.py:ClassName'.\n"
+        self.assertEqual(out.getvalue(), expected)
 
     def test_the_runner_reports_a_module_that_fails_to_import(self):
         self.write('resolve_broken_mod.py', 'raise RuntimeError("module boom")\n')

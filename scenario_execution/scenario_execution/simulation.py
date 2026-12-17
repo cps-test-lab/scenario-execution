@@ -295,7 +295,7 @@ class SimulationSpecError(ValueError):
     """A ``--simulation`` spec that names no loadable simulation class."""
 
 
-def resolve_simulation_class(spec: str) -> Callable[[], 'SimulationInterface']:
+def resolve_simulation_class(spec: str) -> Callable[..., 'SimulationInterface']:
     """Return the class a ``--simulation`` spec names, without instantiating it.
 
     ``spec`` is ``module.path:ClassName``, ``path/to/file.py`` or ``path/to/file.py:ClassName``;
